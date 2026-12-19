@@ -214,7 +214,10 @@ pub(crate) fn migrate_msi_to_user(
     if process::is_running(Path::new(&plan.installed.location)) {
         return Err(format!("{} is running. Quit it, then try again.", app.name));
     }
-    let (new_file, new_sha) = download(release, asset, job)?;
+    let (new_file, new_sha) = {
+        let _turn = download_turn(app, asset, job)?;
+        download(release, asset, job)?
+    };
     let package = crate::msi_context::read_package(&new_file)?;
     if !package.per_user || msi_migration::same_product(plan.installed.package.as_deref(), &package.product_code) {
         return Err(MIGRATION_UNAVAILABLE.into());
